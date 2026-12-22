@@ -13,7 +13,7 @@ import type {
 } from "./LambdaEvent.js";
 
 /**
- * Translates a Lambda Function URL event (payload v2) into Nova's runtime
+ * Translates a Lambda Function URL event (payload v2) into Mostarda JS's runtime
  * neutral {@link HttpRequest}.
  */
 export function fromLambdaEvent(event: LambdaFunctionUrlEvent): HttpRequest {
@@ -21,7 +21,7 @@ export function fromLambdaEvent(event: LambdaFunctionUrlEvent): HttpRequest {
 
   if (!method) {
     throw new Error(
-      "Lambda event is missing requestContext.http.method. Nova's Lambda adapter expects a Function URL or HTTP API payload (format 2.0).",
+      "Lambda event is missing requestContext.http.method. Mostarda JS's Lambda adapter expects a Function URL or HTTP API payload (format 2.0).",
     );
   }
 
@@ -37,7 +37,7 @@ export function fromLambdaEvent(event: LambdaFunctionUrlEvent): HttpRequest {
 }
 
 /**
- * Translates Nova's {@link HttpResponse} into the result shape expected by
+ * Translates Mostarda JS's {@link HttpResponse} into the result shape expected by
  * Lambda Function URLs. Binary bodies are base64 encoded; `set-cookie`
  * headers are moved to the dedicated `cookies` array because Function URL
  * response headers only accept a single string per name.

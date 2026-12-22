@@ -13,7 +13,7 @@ import {
  * {@link HttpAdapter} for AWS Lambda.
  *
  * Lambda has no socket to listen on: the platform invokes the exported
- * `handler` once per request. `listen()` therefore only captures the Nova
+ * `handler` once per request. `listen()` therefore only captures the Mostarda JS
  * handler, and {@link LambdaHttpAdapter.handler} forwards Lambda events to it.
  * This keeps application code identical across runtimes:
  *

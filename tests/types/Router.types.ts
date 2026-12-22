@@ -14,7 +14,7 @@ const handler: RequestHandler<CreateUserBody, UserResponse> = (request) => ({
   statusCode: 201,
   body: {
     id: 1,
-    name: request.body.name,
+    name: request.body?.name ?? "Anonymous",
   },
 });
 

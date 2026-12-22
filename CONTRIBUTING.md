@@ -1,6 +1,6 @@
-# Contributing to Nova
+# Contributing to Mostarda JS
 
-Thanks for helping improve Nova. The project is still experimental, so architectural clarity is currently more important than feature volume.
+Thanks for helping improve Mostarda JS. The project is still experimental, so architectural clarity is currently more important than feature volume.
 
 ## Before contributing
 
@@ -19,8 +19,8 @@ For bugs and concrete feature requests, open an Issue using the provided templat
 Clone the repository and install dependencies:
 
 ```bash
-git clone https://github.com/Rodrigoclc/Nova.git
-cd Nova
+git clone https://github.com/Rodrigoclc/mostardajs.git
+cd mostardajs
 npm install
 ```
 
@@ -63,7 +63,7 @@ Long-lived `develop` branches are intentionally avoided at this stage.
 
 ## Commit convention
 
-Nova uses Conventional Commits.
+Mostarda JS uses Conventional Commits.
 
 Examples:
 
@@ -89,7 +89,7 @@ Breaking public API changes should be made explicit in the commit or pull reques
 
 ## Versioning
 
-Nova follows Semantic Versioning.
+Mostarda JS follows Semantic Versioning.
 
 The project starts in the `0.x` development line. A version number in `package.json` does not imply that the package has already been published to npm.
 

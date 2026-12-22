@@ -5,7 +5,7 @@ import {
   Controller,
   Router,
   createControllerHandler,
-} from "nova";
+} from "mostardajs";
 
 function createRequest({
   method = "GET",

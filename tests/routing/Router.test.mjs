@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { Application, Router, matchPath } from "nova";
+import { Application, Router, matchPath } from "mostardajs";
 
 function createRequest(method, path) {
   return {

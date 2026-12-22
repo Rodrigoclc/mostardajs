@@ -61,7 +61,7 @@ export class NodeHttpAdapter implements HttpAdapter {
       throw new Error("Incoming HTTP request is missing a method.");
     }
 
-    const url = new URL(request.url ?? "/", "http://nova.local");
+    const url = new URL(request.url ?? "/", "http://mostardajs.local");
     const body = await this.readBody(request);
 
     return {
@@ -156,7 +156,7 @@ export class NodeHttpAdapter implements HttpAdapter {
       return error;
     }
 
-    return new Error("Unhandled error in Nova's Node.js HTTP adapter.", {
+    return new Error("Unhandled error in Mostarda JS's Node.js HTTP adapter.", {
       cause: error,
     });
   }

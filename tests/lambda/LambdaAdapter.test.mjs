@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import test from "node:test";
 
-import { Application, Router } from "nova";
+import { Application, Router } from "mostardajs";
 import {
   LambdaHttpAdapter,
   fromLambdaEvent,
   toLambdaHandler,
   toLambdaResult,
-} from "nova/lambda";
+} from "mostardajs/lambda";
 
 import { functionUrlEvent } from "./fixtures.mjs";
 
@@ -55,13 +55,13 @@ test("fromLambdaEvent decodes JSON and base64 bodies", () => {
 test("fromLambdaEvent falls back to queryStringParameters and defaults the path", () => {
   const request = fromLambdaEvent({
     rawPath: "",
-    queryStringParameters: { q: "nova" },
+    queryStringParameters: { q: "mostardajs" },
     requestContext: { http: { method: "get" } },
   });
 
   assert.equal(request.method, "GET");
   assert.equal(request.path, "/");
-  assert.deepEqual(request.query, { q: "nova" });
+  assert.deepEqual(request.query, { q: "mostardajs" });
 });
 
 test("fromLambdaEvent rejects events without an HTTP method", () => {
@@ -104,7 +104,7 @@ test("toLambdaResult moves cookies out of headers and encodes binary bodies", ()
   assert.deepEqual(toLambdaResult({ statusCode: 204 }), { statusCode: 204 });
 });
 
-test("toLambdaHandler routes a Function URL event through a Nova router", async () => {
+test("toLambdaHandler routes a Function URL event through a Mostarda JS router", async () => {
   const router = new Router();
   let captured;
 
@@ -166,7 +166,7 @@ test("LambdaHttpAdapter plugs into Application and buffers early events", async 
     functionUrlEvent({
       rawPath: "/echo",
       requestContext: { http: { method: "POST" } },
-      body: "nova",
+      body: "mostardajs",
     }),
   );
 
@@ -176,7 +176,7 @@ test("LambdaHttpAdapter plugs into Application and buffers early events", async 
   const result = await pending;
 
   assert.equal(result.statusCode, 200);
-  assert.equal(result.body, "NOVA");
+  assert.equal(result.body, "MOSTARDAJS");
 
   await server.close();
 });

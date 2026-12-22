@@ -8,7 +8,7 @@ import { fromLambdaEvent, toLambdaResult } from "./translate.js";
 
 export interface ToLambdaHandlerOptions {
   /**
-   * Called when the Nova handler throws. Defaults to logging the error and
+   * Called when the Mostarda JS handler throws. Defaults to logging the error and
    * answering 500 with an empty body so the Function URL never hangs.
    */
   readonly onError?: (
@@ -18,11 +18,11 @@ export interface ToLambdaHandlerOptions {
 }
 
 /**
- * Wraps a Nova {@link HttpHandler} as an AWS Lambda handler compatible with
+ * Wraps a Mostarda JS {@link HttpHandler} as an AWS Lambda handler compatible with
  * Function URLs and API Gateway HTTP APIs (payload format 2.0).
  *
  * ```ts
- * import { toLambdaHandler } from "nova/lambda";
+ * import { toLambdaHandler } from "mostardajs/lambda";
  * export const handler = toLambdaHandler(router.handle);
  * ```
  */
@@ -45,7 +45,7 @@ export function toLambdaHandler(
 }
 
 function defaultOnError(error: unknown): LambdaFunctionUrlResult {
-  console.error("Unhandled error in Nova's Lambda adapter.", error);
+  console.error("Unhandled error in Mostarda JS's Lambda adapter.", error);
 
   return { statusCode: 500 };
 }

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug. Nova is experimental, so please include enough context for the behavior to be reproduced.
+        Thanks for reporting a bug. Mostarda JS is experimental, so please include enough context for the behavior to be reproduced.
 
   - type: textarea
     id: description
@@ -26,9 +26,9 @@ body:
       required: true
 
   - type: input
-    id: nova-version
+    id: mostardajs-version
     attributes:
-      label: Nova version
+      label: Mostarda JS version
       placeholder: e.g. 0.1.0 or commit SHA
     validations:
       required: true

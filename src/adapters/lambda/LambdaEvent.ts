@@ -3,7 +3,7 @@
  * result (payload format version 2.0). API Gateway HTTP APIs use the same
  * shape, so the adapter works with both.
  *
- * Only the fields Nova reads or writes are declared; unknown fields are kept
+ * Only the fields Mostarda JS reads or writes are declared; unknown fields are kept
  * through index signatures so callers can pass real events untouched.
  */
 export interface LambdaFunctionUrlEvent {
