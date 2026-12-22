@@ -15,7 +15,7 @@ import {
   registerControllers,
   type HttpRequest,
   type RequestContext,
-} from "nova";
+} from "mostardajs";
 
 type UserBody = { name: string };
 

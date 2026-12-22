@@ -1,9 +1,12 @@
 {
-  "name": "nova",
+  "name": "mostardajs",
   "version": "0.1.0",
-  "description": "Object-oriented HTTP framework for TypeScript, with controllers, decorators, DTOs and multi-runtime support.",
+  "description": "Mostarda JS is a TypeScript HTTP framework with a runtime-neutral router and adapters for Node.js and AWS Lambda.",
   "type": "module",
-  "private": true,
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -25,7 +28,10 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "src/**/*.ts",
+    "ROADMAP.md",
+    "CONTRIBUTING.md"
   ],
   "scripts": {
     "prepare": "npm run build",
@@ -55,7 +61,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Rodrigoclc/Nova.git"
+    "url": "git+https://github.com/Rodrigoclc/mostardajs.git"
   },
   "license": "MIT",
   "devDependencies": {

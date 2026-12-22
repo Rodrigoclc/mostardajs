@@ -144,3 +144,6 @@ vite.config.ts.timestamp-*
 
 # Compiled TypeScript test fixtures
 .test-dist/
+
+# Local release candidates and checksums
+/dist-audit/

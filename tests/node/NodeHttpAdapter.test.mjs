@@ -3,8 +3,8 @@ import { Buffer } from "node:buffer";
 import { createServer } from "node:net";
 import test from "node:test";
 
-import { Application, Router } from "nova";
-import { NodeHttpAdapter } from "nova/node";
+import { Application, Router } from "mostardajs";
+import { NodeHttpAdapter } from "mostardajs/node";
 
 async function getAvailablePort() {
   const server = createServer();
@@ -35,7 +35,7 @@ async function getAvailablePort() {
   return address.port;
 }
 
-test("Nova routes HTTP traffic through the Node.js adapter", async () => {
+test("Mostarda JS routes HTTP traffic through the Node.js adapter", async () => {
   const port = await getAvailablePort();
   const router = new Router();
   let capturedRequest;
@@ -64,7 +64,7 @@ test("Nova routes HTTP traffic through the Node.js adapter", async () => {
         headers: {
           constructor: "header-value",
           "content-type": "application/octet-stream",
-          "x-nova-test": "adapter",
+          "x-mostardajs-test": "adapter",
         },
         body: Buffer.from([1, 2, 3, 4]),
       },
@@ -86,14 +86,14 @@ test("Nova routes HTTP traffic through the Node.js adapter", async () => {
       toString: "value",
     });
     assert.equal(capturedRequest.headers.constructor, "header-value");
-    assert.equal(capturedRequest.headers["x-nova-test"], "adapter");
+    assert.equal(capturedRequest.headers["x-mostardajs-test"], "adapter");
     assert.deepEqual(Array.from(capturedRequest.body ?? []), [1, 2, 3, 4]);
   } finally {
     await server.close();
   }
 });
 
-test("Nova binds params and JSON through the Node.js adapter", async () => {
+test("Mostarda JS binds params and JSON through the Node.js adapter", async () => {
   const port = await getAvailablePort();
   const router = new Router();
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { Router } from "nova";
+import { Router } from "mostardajs";
 
 function createRequest({
   method = "GET",
@@ -52,7 +52,7 @@ test(
         method: "POST",
         path: "/users/42",
         headers: {
-          "content-type": "application/vnd.nova+json; charset=utf-8",
+          "content-type": "application/vnd.mostardajs+json; charset=utf-8",
           "x-trace": "trace-123",
         },
         query: {

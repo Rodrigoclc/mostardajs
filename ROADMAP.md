@@ -1,4 +1,4 @@
-# Nova Roadmap
+# Mostarda JS Roadmap
 
 This roadmap describes capability milestones, not release dates. The order may evolve as implementation exposes new architectural constraints.
 
@@ -20,7 +20,7 @@ Establish the repository, development conventions, public vision, and initial ar
 
 ## Phase 1 — Core contracts
 
-Define the runtime-neutral contracts that the rest of Nova will depend on.
+Define the runtime-neutral contracts that the rest of Mostarda JS will depend on.
 
 Expected capabilities:
 
@@ -41,13 +41,13 @@ Expected capabilities:
 
 - Node.js adapter built on `node:http`
 - Bun adapter built on `Bun.serve()`
-- AWS Lambda adapter (`nova/lambda`) translating Function URL / HTTP API payload v2 events
-- Request and response translation between runtime APIs and Nova contracts
+- AWS Lambda adapter (`mostardajs/lambda`) translating Function URL / HTTP API payload v2 events
+- Request and response translation between runtime APIs and Mostarda JS contracts
 - Runtime compatibility tests
 
 ## Phase 3 — Routing
 
-Introduce Nova's runtime-neutral routing model.
+Introduce Mostarda JS's runtime-neutral routing model.
 
 Expected capabilities:
 
@@ -131,6 +131,6 @@ Expected capabilities:
 
 ## Versioning
 
-Nova follows [Semantic Versioning](https://semver.org/).
+Mostarda JS follows [Semantic Versioning](https://semver.org/).
 
 During the `0.x` series, the framework is considered experimental and public APIs may evolve quickly. Breaking changes must still be documented clearly.
