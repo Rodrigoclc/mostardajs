@@ -122,3 +122,41 @@ test("registered fields remain required even when no own field is emitted", asyn
   const result = await bindSource(Sparse, "query", { page: "5" }, []);
   assert.deepEqual({ ...(result as Sparse) }, { page: 5 });
 });
+
+test("omitted optional fields stay absent and validated defaults and explicit null survive", async () => {
+  class Profile {
+    @Validate<string | null | undefined>({
+      "~standard": {
+        version: 1,
+        vendor: "test",
+        validate: async (raw) => ({
+          value: raw == null ? raw : String(raw).trim(),
+        }),
+      },
+    })
+    nickname?: string | null;
+
+    @Validate<string>({
+      "~standard": {
+        version: 1,
+        vendor: "test",
+        validate: async (raw) => ({
+          value: String(raw ?? "schema").toUpperCase(),
+        }),
+      },
+    })
+    role = "reader";
+  }
+
+  const issues: ValidationIssue[] = [];
+  const missing = await bindSource(Profile, "body", {}, issues);
+  assert.ok(missing instanceof Profile);
+  assert.equal("nickname" in missing, false);
+  assert.equal(missing.role, "READER");
+  for (const nickname of [null, " Ada "]) {
+    const given = await bindSource(Profile, "body", { nickname }, issues);
+    assert.ok(given instanceof Profile);
+    assert.equal(given.nickname, nickname === null ? null : "Ada");
+  }
+  assert.deepEqual(issues, []);
+});

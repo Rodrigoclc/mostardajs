@@ -129,12 +129,18 @@ async function bindClass(
     issues.push(issue(source));
   }
   for (const [key, schema] of validators ?? []) {
-    const input = Object.hasOwn(raw, key)
+    const supplied = Object.hasOwn(raw, key);
+    const input = supplied
       ? raw[key]
       : Object.hasOwn(instance, key)
         ? Reflect.get(instance, key)
         : undefined;
     const value = await validate(schema, input, source, issues, [key]);
+    if (!supplied && value === undefined) {
+      // ES2022 emits optional fields as own properties initialized to undefined.
+      Reflect.deleteProperty(instance, key);
+      continue;
+    }
     Object.defineProperty(instance, key, {
       value,
       enumerable: true,
