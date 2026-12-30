@@ -2,3 +2,10 @@ export * from "./application/index.js";
 export * from "./controller/index.js";
 export * from "./http/index.js";
 export * from "./request/index.js";
+export {
+  defineRequest,
+  type Input,
+  type ValidationSchema,
+  type RequestMap,
+  type RequestSource,
+} from "./binding/contracts.js";
