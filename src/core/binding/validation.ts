@@ -8,6 +8,42 @@ import {
 
 const fields = new WeakMap<object, Map<string, ValidationSchema>>();
 
+// Only registration probes use accessors. A standard class field definition
+// replaces the inherited marker even if it repeats the exact same value.
+const probes = new WeakMap<object, Map<string, () => unknown>>();
+
+export function checkDto(DtoClass: Dto): void {
+  class Probe extends DtoClass {}
+  const markers = new Map<string, () => unknown>();
+  probes.set(Probe.prototype, markers);
+  const instance = new Probe();
+  for (const [key, get] of markers) {
+    if (Object.getOwnPropertyDescriptor(instance, key)?.get !== get) {
+      throw new TypeError(
+        `${DtoClass.name}.${key} overrides a validated field without @Validate.`,
+      );
+    }
+  }
+}
+
+function markField(
+  instance: object,
+  key: string,
+  markers: Map<string, () => unknown>,
+) {
+  let value: unknown = Reflect.get(instance, key);
+  const get = () => value;
+  Object.defineProperty(instance, key, {
+    enumerable: true,
+    configurable: true,
+    get,
+    set(next) {
+      value = next;
+    },
+  });
+  markers.set(key, get);
+}
+
 export function Validate<T>(schema: ValidationSchema<T>) {
   if (!isSchema(schema))
     throw new TypeError("Expected a Standard Schema v1 validator.");
@@ -30,6 +66,8 @@ export function Validate<T>(schema: ValidationSchema<T>) {
       }
       if (validators.has(key))
         throw new TypeError("Duplicate @Validate on a field.");
+      const markers = probes.get(Object.getPrototypeOf(this));
+      if (markers) markField(this, key, markers);
       validators.set(key, schema);
     });
   };

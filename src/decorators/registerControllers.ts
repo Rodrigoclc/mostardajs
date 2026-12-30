@@ -9,6 +9,8 @@ import {
   type RequestBinding,
 } from "../core/binding/bindRequest.js";
 import type { RequestHandler } from "../core/request/index.js";
+import { isSchema, type Dto } from "../core/binding/contracts.js";
+import { checkDto } from "../core/binding/validation.js";
 import type { Router } from "../routing/Router.js";
 import { actionRoutes, controllerPrefixes } from "./metadata.js";
 
@@ -53,6 +55,7 @@ export function registerControllers(
   router: Router,
   ...controllers: Controller[]
 ): Router {
+  const checked = new Set<Dto>();
   for (const controller of controllers) {
     const prototype = Object.getPrototypeOf(controller) as object;
     const constructor = Object.getOwnPropertyDescriptor(
@@ -76,6 +79,12 @@ export function registerControllers(
       }
 
       for (const route of actionRoutes.get(action) ?? []) {
+        for (const contract of Object.values(route.binding?.sources ?? {})) {
+          if (!isSchema(contract) && !checked.has(contract)) {
+            checkDto(contract);
+            checked.add(contract);
+          }
+        }
         router.register(
           route.method,
           joinPaths(prefix, route.path),
