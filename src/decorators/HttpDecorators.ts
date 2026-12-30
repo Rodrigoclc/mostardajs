@@ -1,7 +1,4 @@
-import type {
-  Controller,
-  ControllerAction,
-} from "../core/controller/index.js";
+import type { Controller, ControllerAction } from "../core/controller/index.js";
 import type { HttpMethod } from "../routing/HttpMethod.js";
 import { compileRoutePattern } from "../routing/RouteMatcher.js";
 import { actionRoutes } from "./metadata.js";

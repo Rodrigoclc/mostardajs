@@ -2,17 +2,11 @@ import type { HttpHeaders } from "../http/index.js";
 import type { ApiResponse } from "./ApiResponse.js";
 
 export abstract class Controller {
-  protected ok<T = never>(
-    body?: T,
-    headers?: HttpHeaders,
-  ): ApiResponse<T> {
+  protected ok<T = never>(body?: T, headers?: HttpHeaders): ApiResponse<T> {
     return this.response(200, body, headers);
   }
 
-  protected created<T>(
-    body: T,
-    headers?: HttpHeaders,
-  ): ApiResponse<T> {
+  protected created<T>(body: T, headers?: HttpHeaders): ApiResponse<T> {
     return this.response(201, body, headers);
   }
 

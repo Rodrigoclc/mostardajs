@@ -29,7 +29,9 @@ export function registerControllers(
       "constructor",
     )?.value as Function | undefined;
     const prefix =
-      constructor === undefined ? undefined : controllerPrefixes.get(constructor);
+      constructor === undefined
+        ? undefined
+        : controllerPrefixes.get(constructor);
 
     if (prefix === undefined) {
       throw new Error("Controller must be decorated with @ApiController().");

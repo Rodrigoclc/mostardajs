@@ -1,7 +1,4 @@
-import type {
-  RequestContext,
-  RequestHandler,
-} from "../request/index.js";
+import type { RequestContext, RequestHandler } from "../request/index.js";
 import type { ApiResponse } from "./ApiResponse.js";
 import type { Controller } from "./Controller.js";
 
