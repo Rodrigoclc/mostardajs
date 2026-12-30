@@ -53,7 +53,7 @@ function isMoreSpecific(
   return candidate.specificity.length > current.specificity.length;
 }
 
-// Internal to the package. Controller registration is synchronous and append-only.
+// Internal to the package. Only publish a batch after all route checks succeed.
 export const registerBatch = Symbol("registerBatch");
 
 export class Router {
@@ -95,11 +95,7 @@ export class Router {
     const pattern = compileRoutePattern(path);
     const routeKey = `${normalizedMethod} ${pattern.signature}`;
 
-    if (this.routeKeys.has(routeKey)) {
-      throw new Error(
-        `Duplicate route for ${normalizedMethod} ${path}. A route with the same matching pattern is already registered.`,
-      );
-    }
+    this.assertAvailable(routeKey, normalizedMethod, path);
 
     this.routes.push({
       key: routeKey,
@@ -116,15 +112,21 @@ export class Router {
     return this;
   }
 
-  [registerBatch](register: () => void): void {
-    const start = this.routes.length;
-    try {
-      register();
-    } catch (error) {
-      for (const { key } of this.routes.splice(start)) {
-        this.routeKeys.delete(key);
-      }
-      throw error;
+  private assertAvailable(key: string, method: HttpMethod, path: string): void {
+    if (this.routeKeys.has(key)) {
+      throw new Error(
+        `Duplicate route for ${method} ${path}. A route with the same matching pattern is already registered.`,
+      );
+    }
+  }
+
+  [registerBatch](batch: Router): void {
+    for (const { key, definition } of batch.routes) {
+      this.assertAvailable(key, definition.method, definition.path);
+    }
+    for (const route of batch.routes) {
+      this.routes.push(route);
+      this.routeKeys.add(route.key);
     }
   }
 

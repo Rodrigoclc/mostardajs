@@ -22,9 +22,8 @@ export class Mostarda {
   }
 
   addControllers(instances: readonly Controller[]): this {
-    this.router[registerBatch](() =>
-      registerControllers(this.router, ...instances),
-    );
+    const batch = registerControllers(new Router(), ...instances);
+    this.router[registerBatch](batch);
     return this;
   }
 }

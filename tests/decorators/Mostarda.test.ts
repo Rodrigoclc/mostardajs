@@ -5,6 +5,8 @@ import {
   Controller,
   Get,
   Mostarda,
+  Post,
+  type HttpResponse,
   type RequestContext,
 } from "mostardajs";
 
@@ -71,4 +73,27 @@ test("failed batches leave existing routes and the captured handler intact", asy
   }
   app.addController(new Health());
   assert.equal((await handle(get("/health"))).statusCode, 204);
+});
+
+test("a DTO registration probe cannot observe a partially registered batch", async () => {
+  const app = Mostarda.create();
+  let observed: HttpResponse | Promise<HttpResponse> | undefined;
+  class ProbeDto {
+    constructor() {
+      observed = app.handle(get("/health"));
+      throw new Error("invalid DTO");
+    }
+  }
+  @ApiController("/probe")
+  class Probe extends Controller {
+    @Post(ProbeDto)
+    create(_dto: ProbeDto) {
+      return this.noContent();
+    }
+  }
+  assert.throws(
+    () => app.addControllers([new Health(), new Probe()]),
+    /invalid DTO/,
+  );
+  assert.equal((await observed)?.statusCode, 404);
 });
