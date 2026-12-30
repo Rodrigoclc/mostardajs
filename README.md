@@ -55,6 +55,88 @@ Use standard TypeScript decorators (without `experimentalDecorators`). Controlle
 
 Application code should not need to work directly with Node.js `IncomingMessage`, `ServerResponse`, Bun server primitives, request streams, or manual response serialization.
 
+## Fluent bootstrap (unreleased)
+
+These examples require a build of this branch. Version 0.2.0 supports the manual `Router` and `registerControllers` example above and the [adapter examples](#deploy) below.
+
+Use an ESM project with TypeScript and `@types/node`. Keep the controller instances and their dependencies in the application module. Importing it opens no port and requires no Node HTTP adapter.
+
+```ts
+// src/app.ts
+import { ApiController, Controller, Get, Mostarda } from "mostardajs";
+
+@ApiController("/users")
+class UserController extends Controller {
+  constructor(private readonly names: string[]) {
+    super();
+  }
+
+  @Get()
+  list() {
+    return this.ok(this.names);
+  }
+}
+
+@ApiController("/products")
+class ProductController extends Controller {
+  @Get()
+  list() {
+    return this.ok(["Tea"]);
+  }
+}
+
+export const app = Mostarda.create({ maxBodyBytes: 65536 }).addControllers([
+  new UserController(["Ada"]),
+  new ProductController(),
+]);
+```
+
+Each `create()` owns a separate router and accepts the same options as `new Router()`. DTO binding, validation and context-only actions follow the same rules. Construct fresh controllers to isolate mutable state across apps.
+
+Use `app.addController(instance)` for a single controller. Both registration methods return the same app. If registration throws (for example, on a duplicate route), no routes from that call become visible. Earlier routes and captured handlers remain usable. This guarantee covers routing only. Constructors and other application side effects are outside the transaction.
+
+```ts
+// src/direct.ts
+import { app } from "./app.js";
+
+const { handle } = app;
+const response = await handle({
+  method: "GET",
+  path: "/users",
+  headers: {},
+  query: {},
+});
+console.log(response.statusCode, response.body); // 200 ["Ada"]
+```
+
+Only the Node entry point exports `serve`. It accepts any object with a standalone `handle: HttpHandler`. Startup errors such as `EADDRINUSE` reject the promise. Call `await server.close()` to release the port.
+
+```ts
+// src/server.ts
+import { serve } from "mostardajs/node";
+import { app } from "./app.js";
+
+export const server = await serve(app, 3000);
+```
+
+For Lambda, export the handler from a separate entry point so requests never start a listener.
+
+```ts
+// src/lambda.ts
+import { toLambdaHandler } from "mostardajs/lambda";
+import { app } from "./app.js";
+
+export const handler = toLambdaHandler(app.handle);
+```
+
+Compile with standard decorators and run the direct example or start Node. Visit `http://localhost:3000/products` for the product list. On Lambda, configure the compiled `lambda.handler` export relative to the deployment root.
+
+```bash
+npx tsc --strict --target es2022 --module nodenext --types node --outDir dist src/*.ts
+node dist/direct.js
+node dist/server.js
+```
+
 ## DTO binding and validation
 
 An action without an input declaration keeps its existing `RequestContext<T>`, including headers and the parsed body. The generic alone performs no validation. Migrate one action at a time by passing a DTO class to the decorator and changing the method parameter to that class. TypeScript erases parameter types, so the decorator supplies the runtime reference. No transformer, metadata generator, validation dependency or CLI is required for basic usage.

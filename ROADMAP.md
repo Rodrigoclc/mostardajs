@@ -117,7 +117,7 @@ See [DTO binding and validation](./README.md#dto-binding-and-validation) for exa
 
 Planned sequence: [7.1 — Bootstrap (#24)](https://github.com/Rodrigoclc/mostardajs/issues/24) → [7.2 — Middleware and plugins (#25)](https://github.com/Rodrigoclc/mostardajs/issues/25) → [8 — OpenAPI (#22)](https://github.com/Rodrigoclc/mostardajs/issues/22).
 
-The examples in Phases 7.1 and 7.2 show proposed APIs. They are not available in 0.2.0.
+Phase 7.1 is implemented in this branch. See the [runnable examples](./README.md#fluent-bootstrap-unreleased). Phase 7.2 remains a proposal. Neither API is available in 0.2.0.
 
 Build the application once and choose how to run it at the entry point. Importing the app must work without opening a port or loading `node:http`.
 
