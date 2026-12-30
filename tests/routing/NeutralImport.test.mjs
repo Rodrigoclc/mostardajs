@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
-import { register } from "node:module";
+import * as hooks from "node:module";
 import test from "node:test";
 
 test("the application entry point works without Node HTTP", async () => {
   // This test file runs in its own process. Block even transitive HTTP imports.
-  const loader = `
-    export function resolve(specifier, context, nextResolve) {
-      if (specifier === "node:http" || specifier === "http") {
-        throw new Error("HTTP unavailable");
-      }
-      return nextResolve(specifier, context);
+  function resolve(specifier, context, nextResolve) {
+    if (specifier === "node:http" || specifier === "http") {
+      throw new Error("HTTP unavailable");
     }
-  `;
-  register("data:text/javascript," + encodeURIComponent(loader));
+    return nextResolve(specifier, context);
+  }
+  if (hooks.registerHooks) {
+    hooks.registerHooks({ resolve });
+  } else {
+    // Node 22 before 22.15 only supports asynchronous module hooks.
+    hooks.register(
+      "data:text/javascript," + encodeURIComponent(`export ${resolve}`),
+    );
+  }
   await assert.rejects(import("node:http"), /HTTP unavailable/);
   const { Mostarda } = await import("mostardajs");
   const { handle } = Mostarda.create();
