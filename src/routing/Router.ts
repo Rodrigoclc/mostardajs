@@ -19,6 +19,7 @@ import {
 } from "./RouteMatcher.js";
 
 type RegisteredRoute = {
+  readonly key: string;
   readonly definition: RouteDefinition;
   readonly pattern: CompiledRoutePattern;
 };
@@ -51,6 +52,9 @@ function isMoreSpecific(
 
   return candidate.specificity.length > current.specificity.length;
 }
+
+// Internal to the package. Controller registration is synchronous and append-only.
+export const registerBatch = Symbol("registerBatch");
 
 export class Router {
   private readonly routes: RegisteredRoute[] = [];
@@ -98,6 +102,7 @@ export class Router {
     }
 
     this.routes.push({
+      key: routeKey,
       definition: {
         method: normalizedMethod,
         path,
@@ -109,6 +114,18 @@ export class Router {
     this.routeKeys.add(routeKey);
 
     return this;
+  }
+
+  [registerBatch](register: () => void): void {
+    const start = this.routes.length;
+    try {
+      register();
+    } catch (error) {
+      for (const { key } of this.routes.splice(start)) {
+        this.routeKeys.delete(key);
+      }
+      throw error;
+    }
   }
 
   get<TBody = unknown, TResponse = unknown>(
