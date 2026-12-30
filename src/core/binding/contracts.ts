@@ -3,7 +3,7 @@ export interface ValidationSchema<Output = unknown> {
   readonly "~standard": {
     readonly version: 1;
     readonly vendor: string;
-    readonly types?: { readonly output: Output };
+    readonly types?: { readonly output: Output } | undefined;
     readonly validate: (
       value: unknown,
     ) => SchemaResult<Output> | Promise<SchemaResult<Output>>;

@@ -62,3 +62,24 @@ class Actions extends Controller {
     return this.ok(input);
   }
 }
+
+// Standard Schema permits an explicitly undefined types descriptor even
+// under exactOptionalPropertyTypes. The handler consumes the output.
+declare const external: {
+  readonly "~standard": {
+    readonly version: 1;
+    readonly vendor: string;
+    readonly types?: { input: string; output: number } | undefined;
+    validate(
+      value: unknown,
+    ): Promise<
+      | { value: number; issues?: undefined }
+      | { issues: readonly { message: string }[] }
+    >;
+  };
+};
+const mapped = defineRequest({ body: external });
+declare const payload: Input<typeof mapped>;
+const value: number = payload.body;
+// @ts-expect-error Transformed input must not leak through as string or any.
+const incorrect: string = payload.body;
