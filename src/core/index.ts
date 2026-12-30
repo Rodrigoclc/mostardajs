@@ -9,3 +9,8 @@ export {
   type RequestMap,
   type RequestSource,
 } from "./binding/contracts.js";
+export {
+  Validate,
+  getValidationSchemas,
+  type ValidationIssue,
+} from "./binding/validation.js";

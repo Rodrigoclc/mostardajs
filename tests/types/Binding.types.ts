@@ -20,3 +20,10 @@ const flat: Input<{ body: typeof Body }> = new Body();
 defineRequest({ body: Body, other: Body });
 // @ts-expect-error At least one source must be declared.
 defineRequest({});
+
+import { Validate } from "../../src/index.js";
+class Pagination {
+  @Validate(page) page!: number;
+  // @ts-expect-error A numeric schema cannot populate a string.
+  @Validate(page) bad!: string;
+}
