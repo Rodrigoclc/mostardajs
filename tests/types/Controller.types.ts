@@ -19,9 +19,7 @@ type UserResponse = {
 class UserController extends Controller {
   private nextId = 1;
 
-  create(
-    request: RequestContext<CreateUserBody>,
-  ): ApiResponse<UserResponse> {
+  create(request: RequestContext<CreateUserBody>): ApiResponse<UserResponse> {
     if (!request.body) {
       throw new Error("Expected a request body.");
     }
@@ -32,9 +30,7 @@ class UserController extends Controller {
     });
   }
 
-  async find(
-    request: RequestContext,
-  ): Promise<ApiResponse<UserResponse>> {
+  async find(request: RequestContext): Promise<ApiResponse<UserResponse>> {
     return this.ok({
       id: Number(request.params.id),
       name: "Ada",
@@ -64,10 +60,7 @@ const router = new Router();
 
 router.post("/users", createHandler);
 router.get("/users/{id}", findHandler);
-router.get(
-  "/missing",
-  createControllerHandler(controller, controller.missing),
-);
+router.get("/missing", createControllerHandler(controller, controller.missing));
 router.delete(
   "/users/{id}",
   createControllerHandler(controller, controller.remove),

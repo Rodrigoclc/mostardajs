@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  Controller,
-  Router,
-  createControllerHandler,
-} from "mostardajs";
+import { Controller, Router, createControllerHandler } from "mostardajs";
 
 function createRequest({
   method = "GET",
@@ -79,10 +75,7 @@ test("controller actions preserve the instance and flow through the request pipe
   const controller = new UserController();
   const router = new Router();
 
-  router.post(
-    "/users",
-    createControllerHandler(controller, controller.create),
-  );
+  router.post("/users", createControllerHandler(controller, controller.create));
 
   const response = await router.handle(
     createRequest({
@@ -111,14 +104,8 @@ test("controller actions preserve the instance and flow through the request pipe
 test("controller response helpers expose the expected HTTP semantics", async () => {
   const controller = new UserController();
   const router = new Router()
-    .get(
-      "/users",
-      createControllerHandler(controller, controller.list),
-    )
-    .get(
-      "/users/{id}",
-      createControllerHandler(controller, controller.find),
-    )
+    .get("/users", createControllerHandler(controller, controller.list))
+    .get("/users/{id}", createControllerHandler(controller, controller.find))
     .delete(
       "/users/{id}",
       createControllerHandler(controller, controller.remove),

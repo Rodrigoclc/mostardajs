@@ -1,3 +1,4 @@
+import type { RequestBinding } from "../core/binding/bindRequest.js";
 import type {
   HttpHandler,
   HttpRequest,
@@ -79,6 +80,7 @@ export class Router {
     method: HttpMethod,
     path: string,
     handler: RequestHandler<TBody, TResponse>,
+    binding?: RequestBinding,
   ): this {
     const normalizedMethod = toHttpMethod(method);
 
@@ -100,6 +102,7 @@ export class Router {
         method: normalizedMethod,
         path,
         handler: eraseRequestHandler(handler),
+        ...(binding ? { binding } : {}),
       },
       pattern,
     });

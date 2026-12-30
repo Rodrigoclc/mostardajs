@@ -104,17 +104,14 @@ Phase 6 keeps `RequestContext<T>` in action signatures. Direct DTO parameters an
 
 ## Phase 7 — DTO binding and validation
 
-Turn DTOs into executable application contracts rather than TypeScript-only annotations.
+[Issue #21](https://github.com/Rodrigoclc/mostardajs/issues/21) extends Phase 6 while preserving context-only actions.
 
-Expected capabilities:
+- Bind direct DTOs by HTTP method or declare named sources with `defineRequest`.
+- Use runtime class references, standard decorators and external Standard Schema validators. No compiler plugin is required.
+- Delegate conversion and defaults to schemas and report safe validation issues.
+- Share resolved source and field metadata with documentation tooling.
 
-- DTO construction and binding
-- Runtime validation strategy
-- Type conversion for path and query values
-- Validation error format
-- Shared metadata usable by validation and documentation
-
-The exact strategy for runtime metadata versus compile-time TypeScript analysis must be decided before this phase is implemented.
+See [DTO binding and validation](./README.md#dto-binding-and-validation) for examples, error handling and limitations.
 
 ## Phase 8 — OpenAPI
 

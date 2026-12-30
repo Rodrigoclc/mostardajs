@@ -75,9 +75,7 @@ export function compileRoutePattern(path: string): CompiledRoutePattern {
         segment.kind === "static" ? `s:${segment.value}` : "p",
       )
       .join("/"),
-    specificity: segments.map((segment) =>
-      segment.kind === "static" ? 1 : 0,
-    ),
+    specificity: segments.map((segment) => (segment.kind === "static" ? 1 : 0)),
   };
 }
 

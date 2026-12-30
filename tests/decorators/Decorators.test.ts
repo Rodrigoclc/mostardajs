@@ -82,11 +82,7 @@ class Health extends Controller {
   }
 }
 
-function request(
-  method: string,
-  path: string,
-  body?: UserBody,
-): HttpRequest {
+function request(method: string, path: string, body?: UserBody): HttpRequest {
   return {
     method,
     path,
@@ -111,15 +107,33 @@ test("decorated controllers preserve this, bind requests and serialize responses
   assert.equal(create.statusCode, 201);
   assert.equal(create.body, '{"id":7,"name":"Ada"}');
 
-  assert.equal((await router.handle(request("GET", "/health"))).body, "healthy");
-  assert.equal((await router.handle(request("PUT", "/users/42"))).statusCode, 200);
-  assert.equal((await router.handle(request("PATCH", "/users/42"))).statusCode, 200);
+  assert.equal(
+    (await router.handle(request("GET", "/health"))).body,
+    "healthy",
+  );
+  assert.equal(
+    (await router.handle(request("PUT", "/users/42"))).statusCode,
+    200,
+  );
+  assert.equal(
+    (await router.handle(request("PATCH", "/users/42"))).statusCode,
+    200,
+  );
   assert.deepEqual(await router.handle(request("DELETE", "/users/42")), {
     statusCode: 204,
   });
-  assert.equal((await router.handle(request("HEAD", "/users"))).statusCode, 200);
-  assert.equal((await router.handle(request("OPTIONS", "/users"))).statusCode, 204);
-  assert.equal((await router.handle(request("GET", "/ignored"))).statusCode, 404);
+  assert.equal(
+    (await router.handle(request("HEAD", "/users"))).statusCode,
+    200,
+  );
+  assert.equal(
+    (await router.handle(request("OPTIONS", "/users"))).statusCode,
+    204,
+  );
+  assert.equal(
+    (await router.handle(request("GET", "/ignored"))).statusCode,
+    404,
+  );
 });
 
 test("registration rejects undecorated controllers and duplicate routes", () => {

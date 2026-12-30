@@ -1,10 +1,43 @@
 import {
   createControllerHandler,
   type Controller,
+  type ApiResponse,
   type ControllerAction,
 } from "../core/controller/index.js";
+import {
+  bindRequest,
+  type RequestBinding,
+} from "../core/binding/bindRequest.js";
+import type { RequestHandler } from "../core/request/index.js";
+import { isSchema, type Dto } from "../core/binding/contracts.js";
+import { checkDto } from "../core/binding/validation.js";
 import type { Router } from "../routing/Router.js";
 import { actionRoutes, controllerPrefixes } from "./metadata.js";
+
+function boundHandler(
+  controller: Controller,
+  action: (
+    this: Controller,
+    input: unknown,
+  ) => ApiResponse | Promise<ApiResponse>,
+  binding: RequestBinding,
+): RequestHandler {
+  return async (request) => {
+    const { issues, input } = await bindRequest(binding, request);
+    if (issues.length)
+      return {
+        statusCode: 422,
+        body: {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Request validation failed.",
+            issues,
+          },
+        },
+      };
+    return action.call(controller, input);
+  };
+}
 
 function joinPaths(prefix: string, path: string): string {
   if (prefix === "/") {
@@ -22,6 +55,7 @@ export function registerControllers(
   router: Router,
   ...controllers: Controller[]
 ): Router {
+  const checked = new Set<Dto>();
   for (const controller of controllers) {
     const prototype = Object.getPrototypeOf(controller) as object;
     const constructor = Object.getOwnPropertyDescriptor(
@@ -29,7 +63,9 @@ export function registerControllers(
       "constructor",
     )?.value as Function | undefined;
     const prefix =
-      constructor === undefined ? undefined : controllerPrefixes.get(constructor);
+      constructor === undefined
+        ? undefined
+        : controllerPrefixes.get(constructor);
 
     if (prefix === undefined) {
       throw new Error("Controller must be decorated with @ApiController().");
@@ -43,13 +79,22 @@ export function registerControllers(
       }
 
       for (const route of actionRoutes.get(action) ?? []) {
+        for (const contract of Object.values(route.binding?.sources ?? {})) {
+          if (!isSchema(contract) && !checked.has(contract)) {
+            checkDto(contract);
+            checked.add(contract);
+          }
+        }
         router.register(
           route.method,
           joinPaths(prefix, route.path),
-          createControllerHandler(
-            controller,
-            action as ControllerAction<Controller>,
-          ),
+          route.binding
+            ? boundHandler(controller, action, route.binding)
+            : createControllerHandler(
+                controller,
+                action as ControllerAction<Controller>,
+              ),
+          route.binding,
         );
       }
     }

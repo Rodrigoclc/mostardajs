@@ -1,8 +1,10 @@
+import type { RequestBinding } from "../core/binding/bindRequest.js";
 import type { HttpMethod } from "../routing/HttpMethod.js";
 
 export interface RouteMetadata {
   readonly method: HttpMethod;
   readonly path: string;
+  readonly binding: RequestBinding | undefined;
 }
 
 export const controllerPrefixes = new WeakMap<Function, string>();
