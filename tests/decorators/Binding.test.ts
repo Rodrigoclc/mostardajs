@@ -35,6 +35,16 @@ test("request maps snapshot their sources and reject invalid declarations", () =
 });
 
 class Data {
+  @Validate({
+    "~standard": {
+      version: 1,
+      vendor: "fixture",
+      validate: (raw) =>
+        typeof raw === "string"
+          ? { value: raw }
+          : { issues: [{ message: "Expected a string" }] },
+    },
+  })
   name!: string;
 }
 class Params {
@@ -162,4 +172,41 @@ test("invalid input stops invocation without echoing request data", async () => 
   assert.deepEqual(JSON.parse(String(bad.body)).error.issues, [
     { source: "params", path: ["id"], message: "Invalid value." },
   ]);
+});
+
+test("class binding rejects internal fields and preserves their initializers", async () => {
+  class CreateUser extends Data {
+    isAdmin = false;
+  }
+
+  @ApiController()
+  class Users extends Controller {
+    calls = 0;
+
+    @Post(CreateUser)
+    create(dto: CreateUser) {
+      this.calls++;
+      return this.created({ name: dto.name, isAdmin: dto.isAdmin });
+    }
+  }
+
+  const users = new Users();
+  const router = registerControllers(new Router(), users);
+  const rejected = await router.handle({
+    ...request,
+    body: new TextEncoder().encode('{"name":"Ada","isAdmin":true}'),
+  });
+  assert.equal(rejected.statusCode, 422);
+  assert.equal(users.calls, 0);
+  assert.deepEqual(JSON.parse(String(rejected.body)).error.issues, [
+    { source: "body", path: [], message: "Invalid value." },
+  ]);
+
+  const accepted = await router.handle(request);
+  assert.equal(accepted.statusCode, 201);
+  assert.equal(users.calls, 1);
+  assert.deepEqual(JSON.parse(String(accepted.body)), {
+    name: "body",
+    isAdmin: false,
+  });
 });
