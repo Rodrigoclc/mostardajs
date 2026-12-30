@@ -2,7 +2,7 @@
 
 Object-oriented HTTP framework for TypeScript, with controllers, decorators, DTOs, and multi-runtime support.
 
-> **Experimental.** The published `0.1.0` package predates controller decorators and DTO binding. To try this checkout, run `npm ci` and `npm pack` here, then install the resulting tarball in a separate application.
+> **Experimental.** Version 0.2.0 adds controller decorators, DTO binding and external validation. See the [changelog](./CHANGELOG.md) for migration notes.
 
 ## Installation
 
@@ -72,7 +72,7 @@ Use a map for multiple sources. Only declared sources are bound. Adding a query 
 
 ### Runnable example
 
-In an ESM application with the local tarball installed, run `npm install zod@4` and `npm install -D typescript @types/node`. Save this as `demo.mts`. Zod is just the example validator. Any compatible [Standard Schema v1](https://standardschema.dev/) implementation can supply validation and transforms.
+In an ESM application with `mostardajs` installed, run `npm install zod@4` and `npm install -D typescript @types/node`. Save this as `demo.mts`. Zod is just the example validator. Any compatible [Standard Schema v1](https://standardschema.dev/) implementation can supply validation and transforms.
 
 ```ts
 import { z } from "zod";
@@ -261,7 +261,7 @@ npm run build
 
 ## Deploy
 
-Nos Paga is the planned deployment platform for the tutorials. You can also run the router directly with Node.js or AWS Lambda.
+Mostarda Cloud is the planned deployment platform for the tutorials. You can also run the router directly with Node.js or AWS Lambda.
 
 Save this as `app.mjs` and run `node app.mjs`. Visit `http://localhost:3000/`.
 
