@@ -4,7 +4,7 @@ import { createServer } from "node:net";
 import test from "node:test";
 
 import { Application, Router } from "mostardajs";
-import { NodeHttpAdapter } from "mostardajs/node";
+import { NodeHttpAdapter, serve } from "mostardajs/node";
 
 async function getAvailablePort() {
   const server = createServer();
@@ -131,4 +131,21 @@ test("Mostarda JS binds params and JSON through the Node.js adapter", async () =
   } finally {
     await server.close();
   }
+});
+
+test("serve propagates startup errors and releases the port on close", async () => {
+  const app = { handle: () => ({ statusCode: 200, body: "ready" }) };
+  const port = await getAvailablePort();
+  const server = await serve(app, port);
+  try {
+    await assert.rejects(serve(app, port), { code: "EADDRINUSE" });
+    const response = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "ready");
+  } finally {
+    await server.close();
+  }
+  const replacement = await serve(app, port);
+  await replacement.close();
+  await assert.rejects(serve(app, -1), { code: "ERR_SOCKET_BAD_PORT" });
 });
