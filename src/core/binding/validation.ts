@@ -31,6 +31,15 @@ function markField(
   key: string,
   markers: Map<string, () => unknown>,
 ) {
+  // Two initializers for the same declaration see the same marker. A new
+  // field declaration replaces it before its own initializers execute.
+  const previous = markers.get(key);
+  if (
+    previous &&
+    Object.getOwnPropertyDescriptor(instance, key)?.get === previous
+  ) {
+    throw new TypeError(`Duplicate @Validate on field ${key}.`);
+  }
   let value: unknown = Reflect.get(instance, key);
   const get = () => value;
   Object.defineProperty(instance, key, {
@@ -64,8 +73,6 @@ export function Validate<T>(schema: ValidationSchema<T>) {
         validators = new Map();
         fields.set(this, validators);
       }
-      if (validators.has(key))
-        throw new TypeError("Duplicate @Validate on a field.");
       const markers = probes.get(Object.getPrototypeOf(this));
       if (markers) markField(this, key, markers);
       validators.set(key, schema);
