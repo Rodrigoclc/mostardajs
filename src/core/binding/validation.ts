@@ -86,20 +86,32 @@ async function bindClass(
     return;
   }
   const instance = new DtoClass();
-  const keys = Object.keys(instance);
-  const allowed = new Set(keys);
-  if (Object.keys(raw).some((key) => !allowed.has(key)))
-    issues.push(issue(source));
   const validators = fields.get(instance);
+  // Some emitters omit uninitialized fields. A registered validator must
+  // still run, especially for required fields absent from the request.
+  const keys = new Set(Object.keys(instance));
+  for (const key of validators?.keys() ?? []) keys.add(key);
+  if (Object.keys(raw).some((key) => !keys.has(key))) {
+    issues.push(issue(source));
+  }
   for (const key of keys) {
     const schema = validators?.get(key);
     const present = Object.hasOwn(raw, key);
     if (!present && !schema) continue;
-    const input = present ? raw[key] : Reflect.get(instance, key);
+    const input = present
+      ? raw[key]
+      : Object.hasOwn(instance, key)
+        ? Reflect.get(instance, key)
+        : undefined;
     const value = schema
       ? await validate(schema, input, source, issues, [key])
       : input;
-    Object.defineProperty(instance, key, { value });
+    Object.defineProperty(instance, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   return instance;
 }

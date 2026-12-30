@@ -105,3 +105,20 @@ test("whole schemas control unknown keys, defaults and output, exceptions propag
     /internal/,
   );
 });
+
+test("registered fields remain required even when no own field is emitted", async () => {
+  class Sparse {
+    @Validate(count) page?: number;
+    constructor() {
+      delete this.page;
+    }
+  }
+  const issues: ValidationIssue[] = [];
+  await bindSource(Sparse, "query", {}, issues);
+  assert.deepEqual(
+    issues.map((issue) => issue.path),
+    [["page"]],
+  );
+  const result = await bindSource(Sparse, "query", { page: "5" }, []);
+  assert.deepEqual({ ...(result as Sparse) }, { page: 5 });
+});
