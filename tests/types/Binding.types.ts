@@ -1,4 +1,9 @@
 import {
+  Controller,
+  Post,
+  Get,
+  Validate,
+  type RequestContext,
   defineRequest,
   type Input,
   type ValidationSchema,
@@ -21,9 +26,39 @@ defineRequest({ body: Body, other: Body });
 // @ts-expect-error At least one source must be declared.
 defineRequest({});
 
-import { Validate } from "../../src/index.js";
 class Pagination {
   @Validate(page) page!: number;
   // @ts-expect-error A numeric schema cannot populate a string.
   @Validate(page) bad!: string;
+}
+
+class Actions extends Controller {
+  @Post(Body) direct(input: Body) {
+    return this.ok(input.name);
+  }
+  @Post(contract) mapped(input: Input<typeof contract>) {
+    return this.ok(input.query);
+  }
+  @Post(page) whole(input: number) {
+    return this.ok(input);
+  }
+  @Get() old(input: RequestContext<Body>) {
+    return this.ok(input.body);
+  }
+  // @ts-expect-error A direct DTO is not wrapped.
+  @Post(Body) wrapped(input: { body: Body }) {
+    return this.ok(input);
+  }
+  // @ts-expect-error A one-source map is not flattened.
+  @Post({ body: Body }) flat(input: Body) {
+    return this.ok(input);
+  }
+  // @ts-expect-error Invalid source.
+  @Post({ body: Body, extra: Body }) extra(input: unknown) {
+    return this.ok(input);
+  }
+  // @ts-expect-error Schema transforms to number.
+  @Post(page) wrong(input: string) {
+    return this.ok(input);
+  }
 }

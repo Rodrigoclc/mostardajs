@@ -14,3 +14,4 @@ export {
   getValidationSchemas,
   type ValidationIssue,
 } from "./binding/validation.js";
+export type { RequestBinding } from "./binding/bindRequest.js";
