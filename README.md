@@ -2,7 +2,7 @@
 
 Object-oriented HTTP framework for TypeScript, with controllers, decorators, DTOs, and multi-runtime support.
 
-> **Experimental.** Controllers and HTTP decorators are available on `main`. The npm release `0.1.0` does not include the decorators used below. Automatic DTO binding and validation remain planned.
+> **Experimental.** The published `0.1.0` package predates controller decorators and DTO binding. To try this checkout, run `npm ci` and `npm pack` here, then install the resulting tarball in a separate application.
 
 ## Installation
 
@@ -51,9 +51,118 @@ class UserController extends Controller {
 const router = registerControllers(new Router(), new UserController());
 ```
 
-Use standard TypeScript decorators (without `experimentalDecorators`). Controller instances are supplied at bootstrap; inherited methods, automatic discovery, DI containers and DTO validation are not supported by this phase.
+Use standard TypeScript decorators (without `experimentalDecorators`). Controller instances are supplied at bootstrap; only decorated methods on the concrete prototype are registered.
 
 Application code should not need to work directly with Node.js `IncomingMessage`, `ServerResponse`, Bun server primitives, request streams, or manual response serialization.
+
+## DTO binding and validation
+
+An action without an input declaration keeps its existing `RequestContext<T>`, including headers and the parsed body. The generic alone performs no validation. Migrate one action at a time by passing a DTO class to the decorator and changing the method parameter to that class. TypeScript erases parameter types, so the decorator supplies the runtime reference. No transformer, metadata generator, validation dependency or CLI is required for basic usage.
+
+| Declaration                                          | Input supplied to the action            |
+| ---------------------------------------------------- | --------------------------------------- |
+| `@Get()` or `@Post("/path")`                         | Existing request context                |
+| Direct DTO or schema on GET, HEAD, DELETE or OPTIONS | Query input, passed directly            |
+| Direct DTO or schema on POST, PUT or PATCH           | Body input, passed directly             |
+| `@Get("/{id}", { params: UserParams })`              | `{ params }`, even with one key         |
+| `@Post({ query: OptionsDto })`                       | `{ query }` instead of the default body |
+| `@Post({ body: CreateUser, query: OptionsDto })`     | `{ body, query }` in one argument       |
+
+Use a map for multiple sources. Only declared sources are bound. Adding a query string to a direct POST never changes its signature or overwrites body data. Adding a key to a map preserves access to existing keys. OPTIONS defaults to query so a body is optional at the transport level.
+
+### Runnable example
+
+In an ESM application with the local tarball installed, run `npm install zod@4` and `npm install -D typescript @types/node`. Save this as `demo.mts`. Zod is just the example validator. Any compatible [Standard Schema v1](https://standardschema.dev/) implementation can supply validation and transforms.
+
+```ts
+import { z } from "zod";
+import {
+  ApiController,
+  Controller,
+  Post,
+  Router,
+  Validate,
+  defineRequest,
+  registerControllers,
+  type Input,
+} from "mostardajs";
+
+class CreateUser {
+  @Validate(z.string().trim().min(1)) name!: string;
+  @Validate(z.string().optional()) nickname?: string;
+}
+
+const preview = defineRequest({
+  body: z.object({ name: z.string().transform(async (s) => s.trim()) }),
+  query: z.object({
+    page: z.string().regex(/^\d+$/).transform(Number).default(1),
+  }),
+});
+
+@ApiController("/users")
+class Users extends Controller {
+  @Post(CreateUser)
+  create(payload: CreateUser) {
+    return this.created({ name: payload.name });
+  }
+
+  @Post("/preview", preview)
+  previewUser({ body, query }: Input<typeof preview>) {
+    const page: number = query.page;
+    return this.ok({ name: body.name, page });
+  }
+}
+
+const router = registerControllers(new Router(), new Users());
+for (const path of ["/users", "/users/preview"]) {
+  const result = await router.handle({
+    method: "POST",
+    path,
+    headers: { "content-type": "application/json" },
+    query: { page: "2" },
+    body: new TextEncoder().encode(JSON.stringify({ name: " Ana " })),
+  });
+  console.log(result.statusCode, result.body);
+}
+```
+
+```bash
+npx tsc --strict --exactOptionalPropertyTypes --target es2022 --module nodenext --types node demo.mts
+node demo.mjs
+```
+
+Expected output:
+
+```text
+201 {"name":"Ana"}
+200 {"name":"Ana","page":2}
+```
+
+### Input rules and limits
+
+- Use dedicated request classes, separate from ORM entities, with a zero-argument constructor and public data fields. Each request gets a fresh instance. Only own enumerable fields and fields registered with `@Validate` are accepted. Unknown keys, missing class bodies and non-object inputs fail validation. Undecorated fields are copied **without type checks**. An erased type annotation cannot enforce presence or scalar types. Use `@Validate` on all fields that require checks.
+- A missing decorated property passes its class default or `undefined` to its schema. The schema handles optional values and defaults. Use a complete schema for nested validation or custom unknown-key policies. A whole-body schema receives the parsed body, including `undefined` when absent. It can be passed directly as `@Post(schema)` or as `{ body: schema }`.
+- Path and query values stay strings. Repeated query keys arrive as arrays. Use a schema to validate the wire format before conversion, as with `page` above. A scalar string schema rejects repeated values. No global boolean or numeric coercion is applied.
+- `defineRequest` freezes a shallow copy of the source map. `Input<typeof preview>` infers validated outputs, including asynchronous transforms. Decorators accept ordinary methods consuming that shape. TypeScript does not infer the method parameter annotation from a decorator.
+- The router exposes resolved sources and the direct source (if any) via `router.match(method, path)?.route.binding`. Use `getValidationSchemas(dtoInstance)` to inspect a snapshot of registered field schemas. Metadata is collected by standard field initializers.
+
+### Validation failures
+
+Parsing runs first. Malformed JSON returns 400 and oversized input returns 413. A schema rejection or invalid DTO returns 422 before the controller runs. Unexpected exceptions, including a throwing validator, follow the existing generic 500 path.
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed.",
+    "issues": [
+      { "source": "body", "path": ["name"], "message": "Invalid value." }
+    ]
+  }
+}
+```
+
+Each rejected field reports its declared name. A rejected source, unknown key or complete schema reports an empty path. The framework deliberately omits validator messages, nested paths and raw values because they may contain sensitive input. This trades nested diagnostics for a predictable public error shape.
 
 ## Design principles
 
