@@ -40,7 +40,7 @@ Implement the first runtime integrations while preserving the contracts from Pha
 Expected capabilities:
 
 - Node.js adapter built on `node:http`
-- Bun adapter built on `Bun.serve()`
+- Bun adapter built on `Bun.serve()` ([#20](https://github.com/Rodrigoclc/mostardajs/issues/20), independent of Phases 7.1, 7.2 and 8)
 - AWS Lambda adapter (`mostardajs/lambda`) translating Function URL / HTTP API payload v2 events
 - Request and response translation between runtime APIs and Mostarda JS contracts
 - Runtime compatibility tests
@@ -100,11 +100,11 @@ Expected capabilities:
 - Decorator metadata translated into route definitions
 - Explicit controller instance registration (`registerControllers`)
 
-Phase 6 keeps `RequestContext<T>` in action signatures. Direct DTO parameters and runtime validation are deferred to Phase 7.
+Phase 6 introduced decorated actions using `RequestContext<T>`. Phase 7 added direct DTO parameters and runtime validation.
 
-## Phase 7 — DTO binding and validation
+## Phase 7 — DTO binding and validation ✅
 
-[Issue #21](https://github.com/Rodrigoclc/mostardajs/issues/21) extends Phase 6 while preserving context-only actions.
+Completed in 0.2.0 ([#21](https://github.com/Rodrigoclc/mostardajs/issues/21)). Context-only actions remain supported.
 
 - Bind direct DTOs by HTTP method or declare named sources with `defineRequest`.
 - Use runtime class references, standard decorators and external Standard Schema validators. No compiler plugin is required.
@@ -113,7 +113,65 @@ Phase 6 keeps `RequestContext<T>` in action signatures. Direct DTO parameters an
 
 See [DTO binding and validation](./README.md#dto-binding-and-validation) for examples, error handling and limitations.
 
+## Phase 7.1 — Fluent application bootstrap
+
+Planned sequence: [7.1 — Bootstrap (#24)](https://github.com/Rodrigoclc/mostardajs/issues/24) → [7.2 — Middleware and plugins (#25)](https://github.com/Rodrigoclc/mostardajs/issues/25) → [8 — OpenAPI (#22)](https://github.com/Rodrigoclc/mostardajs/issues/22).
+
+The examples in Phases 7.1 and 7.2 show proposed APIs. They are not available in 0.2.0.
+
+Build the application once and choose how to run it at the entry point. Importing the app must work without opening a port or loading `node:http`.
+
+```ts
+// src/app.ts
+import { Mostarda } from "mostardajs";
+import { UserController } from "./controllers/UserController.js";
+import { ProductController } from "./controllers/ProductController.js";
+
+export const app = Mostarda.create().addControllers([
+  new UserController(),
+  new ProductController(),
+]);
+```
+
+Use `addController(instance)` to register one controller at a time. Construct instances and inject dependencies explicitly. Keep the existing `Router`, duplicate-route checks, binding and validation rules. Preserve the 0.2.0 APIs without adding a DI container or controller discovery.
+
+```ts
+// src/server.ts
+import { serve } from "mostardajs/node";
+import { app } from "./app.js";
+
+const server = await serve(app, 3000);
+```
+
+The returned `HttpServer` supports `await server.close()`. Tests can call `await app.handle(request)` directly. Lambda can use the same standalone `HttpHandler` without starting a server.
+
+```ts
+// src/lambda.ts
+import { toLambdaHandler } from "mostardajs/lambda";
+import { app } from "./app.js";
+
+export const handler = toLambdaHandler(app.handle);
+```
+
+Verify type safety, isolated applications, listener shutdown and equivalent behavior across direct, Node.js and Lambda calls. Mostarda Cloud could consume `app.handle` later. CLI and hosting changes are outside this phase.
+
+## Phase 7.2 — Middleware and plugins
+
+Build on Phase 7.1 with a chainable `use()`. Middleware runs per request. Plugins configure an application, for example by registering routes.
+
+```ts
+app.use(cors()).use(logger()).use(swagger());
+```
+
+The names illustrate composition only. Phase 7.2 delivers the extension contracts and lifecycle. It does not ship CORS, a logger or Swagger UI.
+
+- Define registration timing, duplicate and late registration, and the behavior of a previously captured handler.
+- Specify and test entry and return order, async execution, early responses, repeated `next` calls and error handling.
+- Test setup failures and concurrent requests. Preserve runtime neutrality and existing behavior when no extensions are installed.
+
 ## Phase 8 — OpenAPI
+
+[Issue #22](https://github.com/Rodrigoclc/mostardajs/issues/22) uses the Phase 7 metadata and depends on the Phase 7.2 plugin contract.
 
 Generate API documentation from the same application metadata used by routing and validation.
 
@@ -124,7 +182,7 @@ Expected capabilities:
 - Response schemas
 - Route and status metadata
 - Documentation endpoint
-- Swagger-compatible UI integration
+- Optional Swagger UI integration delivered as a plugin
 
 ## Versioning
 
