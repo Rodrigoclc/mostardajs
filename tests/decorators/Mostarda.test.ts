@@ -147,3 +147,16 @@ test("middleware wraps async actions once and unwinds after serialization", asyn
   );
   assert.deepEqual(trace, ["outer"]);
 });
+
+test("closing use preserves late atomic controller registration through the captured handler", async () => {
+  const app = Mostarda.create().use((_, next) => next());
+  const { handle } = app;
+  assert.equal((await handle(get("/health"))).statusCode, 404);
+  assert.throws(
+    () => app.addControllers([new Health(), new Health()]),
+    /Duplicate route/,
+  );
+  assert.equal((await handle(get("/health"))).statusCode, 404);
+  app.addController(new Health());
+  assert.equal((await handle(get("/health"))).statusCode, 204);
+});
