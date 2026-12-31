@@ -1,6 +1,6 @@
 {
   "name": "mostardajs",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Mostarda JS is a TypeScript HTTP framework with a runtime-neutral router and adapters for Node.js and AWS Lambda.",
   "type": "module",
   "publishConfig": {

@@ -2,7 +2,7 @@
 
 Object-oriented HTTP framework for TypeScript, with controllers, decorators, DTOs, and multi-runtime support.
 
-> **Experimental.** Version 0.2.0 adds controller decorators, DTO binding and external validation. See the [changelog](./CHANGELOG.md) for migration notes.
+> **Experimental.** Version 0.3.0 adds fluent application bootstrap, middleware and plugins. See the [changelog](./CHANGELOG.md) for migration notes.
 
 ## Installation
 
@@ -55,9 +55,9 @@ Use standard TypeScript decorators (without `experimentalDecorators`). Controlle
 
 Application code should not need to work directly with Node.js `IncomingMessage`, `ServerResponse`, Bun server primitives, request streams, or manual response serialization.
 
-## Fluent bootstrap (unreleased)
+## Fluent bootstrap
 
-These examples require a build of this branch. Version 0.2.0 supports the manual `Router` and `registerControllers` example above and the [adapter examples](#deploy) below.
+Use Mostarda JS 0.3.0 or later for these examples. You can keep using the manual `Router` and `registerControllers` example above and the [adapter examples](#deploy) below.
 
 Use an ESM project with TypeScript and `@types/node`. Keep the controller instances and their dependencies in the application module. Importing it opens no port and requires no Node HTTP adapter.
 
@@ -137,9 +137,9 @@ node dist/direct.js
 node dist/server.js
 ```
 
-## Middleware and plugins (unreleased)
+## Middleware and plugins
 
-Use a build of this branch in an ESM project with TypeScript and `@types/node`. Save the following as `extensions.mts`. Both extensions are local to this example.
+Use Mostarda JS 0.3.0 or later in an ESM project with TypeScript and `@types/node`. Save the following as `extensions.mts`. Both extensions are local to this example.
 
 ```ts
 import { Mostarda, type Middleware, type Plugin } from "mostardajs";

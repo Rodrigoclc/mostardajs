@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.3.0 — 2026-12-31
+
+### Fluent application bootstrap ([#26](https://github.com/Rodrigoclc/mostardajs/pull/26))
+
+Create one application for direct calls, Node.js and AWS Lambda. Each app owns its router. Pass existing router options to `Mostarda.create()` and inject dependencies when constructing controllers. Register one instance with `addController` or an atomic batch with `addControllers`.
+
+```ts
+import { Mostarda } from "mostardajs";
+import { UserController } from "./controllers/UserController.js";
+
+export const app = Mostarda.create().addController(new UserController());
+```
+
+Importing the application opens no port. Call the detached `app.handle` directly or pass it to `toLambdaHandler` from `mostardajs/lambda`. In a separate Node.js entry point, import `serve` from `mostardajs/node` and call `const server = await serve(app, 3000)`. Startup errors reject the promise. Use `await server.close()` to release the port.
+
+### Middleware and plugins ([#27](https://github.com/Rodrigoclc/mostardajs/pull/27))
+
+Chain `app.use()` calls before the first request. Functions run per request. Objects with synchronous `setup` install routes once per plugin instance per app.
+
+```ts
+app
+  .use(async (_, next) => {
+    const response = await next();
+    return { ...response, headers: { ...response.headers, "x-app": "demo" } };
+  })
+  .use({
+    setup({ route }) {
+      route("GET", "/health", () => ({ statusCode: 204 }));
+    },
+  });
+```
+
+- Middleware runs before routing and receives serialized responses in reverse order. Return or await `next()` once. To stop early, return a response without calling or scheduling `next()`. Work already started cannot be canceled. Middleware failures produce a generic 500.
+- The first request closes `use`. Prepare async dependencies in advance. An error escaping setup or a conflict with existing app routes discards the batch. Rethrow a duplicate error caught inside setup to abort installation.
+
+### Upgrading from 0.2.0
+
+Existing manual routes, controllers, DTOs and adapters continue to work. The package remains ESM for Node.js 22+. CORS, logging and Swagger UI are outside this release. See the [runnable examples](https://github.com/Rodrigoclc/mostardajs/blob/v0.3.0/README.md#fluent-bootstrap).
+
 ## 0.2.0 — 2026-12-30
 
 ### Controller decorators ([#19](https://github.com/Rodrigoclc/mostardajs/pull/19))
