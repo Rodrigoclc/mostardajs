@@ -1,7 +1,24 @@
 {
   "name": "mostardajs",
   "version": "0.3.0",
-  "description": "Mostarda JS is a TypeScript HTTP framework with a runtime-neutral router and adapters for Node.js and AWS Lambda.",
+  "description": "Mostarda JS is a lightweight, object-oriented TypeScript HTTP framework with decorators, controllers, DTO validation, middleware and serverless support.",
+  "keywords": [
+    "mostardajs",
+    "mostarda",
+    "typescript",
+    "javascript",
+    "nodejs",
+    "http",
+    "framework",
+    "backend",
+    "rest-api",
+    "decorators",
+    "controllers",
+    "middleware",
+    "validation",
+    "serverless",
+    "aws-lambda"
+  ],
   "type": "module",
   "publishConfig": {
     "access": "public",

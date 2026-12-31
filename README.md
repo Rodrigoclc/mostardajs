@@ -1,8 +1,13 @@
 # Mostarda JS
 
+[![npm version](https://img.shields.io/npm/v/mostardajs)](https://www.npmjs.com/package/mostardajs)
+[![Monthly downloads](https://img.shields.io/npm/dm/mostardajs)](https://npm-stat.com/charts.html?package=mostardajs)
+[![MIT license](https://img.shields.io/npm/l/mostardajs)](https://github.com/Rodrigoclc/mostardajs/blob/main/LICENSE)
+[![Supported Node.js versions](https://img.shields.io/node/v/mostardajs)](https://nodejs.org/en/download)
+
 Object-oriented HTTP framework for TypeScript, with controllers, decorators, DTOs, and multi-runtime support.
 
-> **Experimental.** Version 0.3.0 adds fluent application bootstrap, middleware and plugins. See the [changelog](./CHANGELOG.md) for migration notes.
+> **Experimental.** Version 0.3.1 updates package metadata and documentation. See the [changelog](./CHANGELOG.md) for migration notes.
 
 ## Installation
 
