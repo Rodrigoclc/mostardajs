@@ -6,13 +6,22 @@ import type {
 } from "./core/index.js";
 import { runMiddleware } from "./core/request/Middleware.js";
 import { registerControllers } from "./decorators/registerControllers.js";
+import { installPlugin, type Plugin } from "./Plugin.js";
 import { registerBatch, Router } from "./routing/Router.js";
 
 export class Mostarda {
   readonly #middleware: Middleware[] = [];
+  readonly #installed = new WeakSet<Plugin>();
   #started = false;
+  #configuring = false;
+
+  #assertIdle(): void {
+    if (this.#configuring)
+      throw new Error("Cannot access the app during plugin setup.");
+  }
 
   readonly handle: HttpHandler = (request) => {
+    this.#assertIdle();
     this.#started = true;
     if (!this.#middleware.length) return this.router.handle(request);
     return runMiddleware(this.#middleware, this.router.handle, request);
@@ -24,11 +33,22 @@ export class Mostarda {
     return new Mostarda(new Router(options));
   }
 
-  use(extension: Middleware): this {
+  use(extension: Middleware | Plugin): this {
+    this.#assertIdle();
     if (this.#started) throw new Error("Application has already started.");
-    if (typeof extension !== "function")
-      throw new TypeError("Expected middleware.");
-    this.#middleware.push(extension);
+    this.#configuring = true;
+    try {
+      if (typeof extension === "function") {
+        if ("setup" in extension)
+          throw new TypeError("Middleware cannot also declare setup.");
+        this.#middleware.push(extension);
+      } else if (!this.#installed.has(extension)) {
+        installPlugin(this.router, extension);
+        this.#installed.add(extension);
+      }
+    } finally {
+      this.#configuring = false;
+    }
     return this;
   }
 
@@ -37,6 +57,7 @@ export class Mostarda {
   }
 
   addControllers(instances: readonly Controller[]): this {
+    this.#assertIdle();
     const batch = registerControllers(new Router(), ...instances);
     registerBatch(this.router, batch);
     return this;

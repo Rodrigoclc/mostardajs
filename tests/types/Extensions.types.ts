@@ -2,6 +2,8 @@ import {
   Mostarda,
   type HttpHandler,
   type Middleware,
+  type Plugin,
+  type PluginContext,
 } from "../../src/index.js";
 
 const pass: Middleware = (_request, next) => next();
@@ -22,3 +24,34 @@ app.use(() => ({ statusCode: 200, body: { data: true } }));
 app.use((request, next) => next(request));
 // @ts-expect-error Unsupported extension shape.
 app.use({ handle });
+
+const health: Plugin = {
+  setup({ route }) {
+    route("GET", "/health", () => ({ statusCode: 204 }));
+  },
+};
+const chained: HttpHandler = app
+  .use(health)
+  .use(pass)
+  .use({
+    setup(context: PluginContext) {
+      context.route("GET", "/users/{id}", async (req) => ({
+        statusCode: 200,
+        body: { id: req.params.id },
+      }));
+      // @ts-expect-error No direct router access.
+      context.router.get("/", pass);
+      // @ts-expect-error Only supported HTTP methods may be registered.
+      context.route("INVALID", "/", () => ({ statusCode: 204 }));
+    },
+  }).handle;
+// @ts-expect-error Setup must be synchronous.
+app.use({ async setup() {} });
+app.use({
+  // @ts-expect-error Setup cannot return an HTTP response.
+  setup() {
+    return { statusCode: 200 };
+  },
+});
+// @ts-expect-error Setup must be a function.
+app.use({ setup: true });
