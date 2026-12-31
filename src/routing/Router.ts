@@ -54,7 +54,7 @@ function isMoreSpecific(
 }
 
 // Internal to the package. Only publish a batch after all route checks succeed.
-export const registerBatch = Symbol("registerBatch");
+export let registerBatch: (router: Router, batch: Router) => void;
 
 export class Router {
   private readonly routes: RegisteredRoute[] = [];
@@ -120,14 +120,16 @@ export class Router {
     }
   }
 
-  [registerBatch](batch: Router): void {
-    for (const { key, definition } of batch.routes) {
-      this.assertAvailable(key, definition.method, definition.path);
-    }
-    for (const route of batch.routes) {
-      this.routes.push(route);
-      this.routeKeys.add(route.key);
-    }
+  static {
+    registerBatch = (router, batch) => {
+      for (const { key, definition } of batch.routes) {
+        router.assertAvailable(key, definition.method, definition.path);
+      }
+      for (const route of batch.routes) {
+        router.routes.push(route);
+        router.routeKeys.add(route.key);
+      }
+    };
   }
 
   get<TBody = unknown, TResponse = unknown>(
