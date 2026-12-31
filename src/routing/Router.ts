@@ -24,6 +24,19 @@ type RegisteredRoute = {
   readonly pattern: CompiledRoutePattern;
 };
 
+function assertAvailable(
+  routeKeys: ReadonlySet<string>,
+  key: string,
+  method: HttpMethod,
+  path: string,
+): void {
+  if (routeKeys.has(key)) {
+    throw new Error(
+      `Duplicate route for ${method} ${path}. A route with the same matching pattern is already registered.`,
+    );
+  }
+}
+
 function eraseRequestHandler<TBody, TResponse>(
   handler: RequestHandler<TBody, TResponse>,
 ): RequestHandler {
@@ -95,7 +108,7 @@ export class Router {
     const pattern = compileRoutePattern(path);
     const routeKey = `${normalizedMethod} ${pattern.signature}`;
 
-    this.assertAvailable(routeKey, normalizedMethod, path);
+    assertAvailable(this.routeKeys, routeKey, normalizedMethod, path);
 
     this.routes.push({
       key: routeKey,
@@ -112,18 +125,15 @@ export class Router {
     return this;
   }
 
-  private assertAvailable(key: string, method: HttpMethod, path: string): void {
-    if (this.routeKeys.has(key)) {
-      throw new Error(
-        `Duplicate route for ${method} ${path}. A route with the same matching pattern is already registered.`,
-      );
-    }
-  }
-
   static {
     registerBatch = (router, batch) => {
       for (const { key, definition } of batch.routes) {
-        router.assertAvailable(key, definition.method, definition.path);
+        assertAvailable(
+          router.routeKeys,
+          key,
+          definition.method,
+          definition.path,
+        );
       }
       for (const route of batch.routes) {
         router.routes.push(route);

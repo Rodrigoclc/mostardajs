@@ -55,3 +55,9 @@ function describe(key: keyof Router) {
 
 // @ts-expect-error Batch registration is internal to the fluent bootstrap.
 import { registerBatch } from "../../src/index.js";
+
+class ExistingRouter extends Router {
+  private assertAvailable() {
+    return true;
+  }
+}

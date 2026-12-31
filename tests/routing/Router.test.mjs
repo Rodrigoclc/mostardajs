@@ -134,3 +134,18 @@ test("Application keeps supporting a handler passed directly to listen", async (
   const response = await capturedHandler(createRequest("GET", "/anything"));
   assert.equal(response.statusCode, 204);
 });
+
+test("a subclass helper cannot bypass duplicate route checks", () => {
+  class ExistingRouter extends Router {
+    assertAvailable() {
+      return true;
+    }
+  }
+
+  const router = new ExistingRouter();
+  router.get("/users/{id}", () => ({ statusCode: 200 }));
+  assert.throws(
+    () => router.get("/users/{other}", () => ({ statusCode: 201 })),
+    /Duplicate route for GET/,
+  );
+});
