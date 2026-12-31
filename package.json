@@ -1,6 +1,6 @@
 {
   "name": "mostardajs",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Mostarda JS is a lightweight, object-oriented TypeScript HTTP framework with decorators, controllers, DTO validation, middleware and serverless support.",
   "keywords": [
     "mostardajs",

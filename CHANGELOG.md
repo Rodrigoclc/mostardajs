@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 — 2026-12-31
+
+### Package discovery and documentation
+
+- Updated the package description and added 15 npm keywords covering TypeScript, HTTP APIs, decorators, controllers, validation, middleware and serverless applications.
+- Added linked README badges for the npm version, monthly downloads, MIT license and supported Node.js versions.
+
+The runtime, public API and dependencies are unchanged from 0.3.0. No application changes are required.
+
 ## 0.3.0 — 2026-12-31
 
 ### Fluent application bootstrap ([#26](https://github.com/Rodrigoclc/mostardajs/pull/26))
