@@ -20,7 +20,13 @@ test("the application entry point works without Node HTTP", async () => {
   }
   await assert.rejects(import("node:http"), /HTTP unavailable/);
   const { Mostarda } = await import("mostardajs");
-  const { handle } = Mostarda.create();
+  const { handle } = Mostarda.create()
+    .use((_, next) => next())
+    .use({
+      setup({ route }) {
+        route("GET", "/plugin", () => ({ statusCode: 204 }));
+      },
+    });
   const result = await handle({
     method: "GET",
     path: "/",
@@ -28,4 +34,9 @@ test("the application entry point works without Node HTTP", async () => {
     query: {},
   });
   assert.equal(result.statusCode, 404);
+  assert.equal(
+    (await handle({ method: "GET", path: "/plugin", headers: {}, query: {} }))
+      .statusCode,
+    204,
+  );
 });

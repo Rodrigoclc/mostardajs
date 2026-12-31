@@ -137,6 +137,86 @@ node dist/direct.js
 node dist/server.js
 ```
 
+## Middleware and plugins (unreleased)
+
+Use a build of this branch in an ESM project with TypeScript and `@types/node`. Save the following as `extensions.mts`. Both extensions are local to this example.
+
+```ts
+import { Mostarda, type Middleware, type Plugin } from "mostardajs";
+
+const visits: Plugin = {
+  setup({ route }) {
+    let count = 0;
+    route("GET", "/visits", () => ({
+      statusCode: 200,
+      body: { count: ++count },
+    }));
+  },
+};
+
+const guard: Middleware = (request, next) =>
+  request.headers["x-access"] === "yes"
+    ? next()
+    : { statusCode: 403, body: "Blocked" };
+
+const app = Mostarda.create();
+const { handle } = app;
+app
+  .use(async (_, next) => {
+    const response = await next();
+    return {
+      ...response,
+      headers: {
+        ...response.headers,
+        "x-observed": String(response.statusCode),
+      },
+    };
+  })
+  .use(visits)
+  .use(guard);
+
+for (const access of ["no", "yes", "yes"]) {
+  const result = await handle({
+    method: "GET",
+    path: "/visits",
+    headers: { "x-access": access },
+    query: {},
+  });
+  console.log(result.headers?.["x-observed"], result.body);
+}
+```
+
+```bash
+npx tsc --strict --target es2022 --module nodenext --types node extensions.mts
+node extensions.mjs
+```
+
+```text
+403 Blocked
+200 {"count":1}
+200 {"count":2}
+```
+
+The header is a control-flow example only. Clients can set it themselves. Use the same configured app with `serve(app, 3000)` or `toLambdaHandler(app.handle)`.
+
+### Request order and failures
+
+- `use` mutates the app and returns it. Each function registration adds a per-request middleware, even for repeated references. A callable with a `setup` property is ambiguous and rejected.
+- Middleware enters in registration order with the raw `HttpRequest`, before matching. Calling `next()` starts the next layer immediately. At the end, the router matches, parses the body, binds and validates inputs, calls the action and serializes its result. Unmatched requests return 404 before parsing.
+- Return or await the entire downstream chain through `next()`. Responses unwind in reverse order as wire-level `HttpResponse` objects. Use a string or `Uint8Array` for a middleware response body.
+- To stop the request early, return a response without calling or scheduling `next()`. In async middleware, a detached callback can start the action before the framework observes that the middleware promise has settled. Returning a different response cannot cancel work already started.
+- Each layer may call `next()` once per request. Repeated calls, including concurrent ones, and calls after the framework observes completion resolve to a safe 500 without another dispatch.
+- Upstream middleware can inspect or replace 400, 404, 413, 422 and 500 responses. A throw or rejected middleware promise becomes a generic 500 at that layer. Upstream receives a response without the original exception. Throwing after an action completes cannot undo its side effects. Extensions are trusted application code and control any data they explicitly return.
+
+### Plugin lifecycle
+
+- A plugin is an object with synchronous `setup(context)`. Annotate it as `Plugin` so TypeScript infers the required `undefined` return. Prepare asynchronous dependencies before calling `use`. A returned promise is rejected as a configuration mistake synchronously, and its rejection is consumed. Setup exceptions propagate to the caller of `use`.
+- `PluginContext` offers only `route(method, path, handler)` during setup. A handler receives the usual parsed `RequestContext` and returns an application response. All middleware wraps all routes, including routes from earlier plugins. Calling `use`, adding controllers or dispatching on the same app during setup throws.
+- Routes are staged in a temporary router. If an error escapes `setup` or a staged route conflicts with an existing application route at publication time, the framework discards the entire batch. You can retry installation. Temporary storage scales with the batch size. External side effects remain the plugin's responsibility.
+- If `setup` catches a duplicate route error within its own batch and returns normally, the framework publishes the accepted routes and marks the plugin as installed, provided they pass the application router's conflict check. Rethrow the error to abort installation.
+- The same plugin object installs once per app. Distinct objects install independently and duplicate route patterns still fail. Put mutable per-app state inside `setup`, as in the counter above. State stored on a reused plugin object or in a shared closure is shared by the caller.
+- Capturing `handle` or starting a listener does not close registration. The first dispatch closes `use` synchronously before middleware runs, so concurrent first requests see the same chain. All later `use` calls throw, including duplicates. Existing controller registration stays available after dispatch for Phase 7.1 compatibility. Prefer completing all setup before serving traffic.
+
 ## DTO binding and validation
 
 An action without an input declaration keeps its existing `RequestContext<T>`, including headers and the parsed body. The generic alone performs no validation. Migrate one action at a time by passing a DTO class to the decorator and changing the method parameter to that class. TypeScript erases parameter types, so the decorator supplies the runtime reference. No transformer, metadata generator, validation dependency or CLI is required for basic usage.

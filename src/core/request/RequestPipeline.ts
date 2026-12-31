@@ -76,6 +76,14 @@ function errorResponse(
   };
 }
 
+export function internalServerError(): HttpResponse {
+  return errorResponse(
+    500,
+    "INTERNAL_SERVER_ERROR",
+    "An unexpected error occurred while processing the request.",
+  );
+}
+
 export class RequestPipeline {
   private readonly maxBodyBytes: number;
 
@@ -104,11 +112,7 @@ export class RequestPipeline {
         return errorResponse(error.statusCode, error.code, error.message);
       }
 
-      return errorResponse(
-        500,
-        "INTERNAL_SERVER_ERROR",
-        "An unexpected error occurred while processing the request.",
-      );
+      return internalServerError();
     }
   }
 
