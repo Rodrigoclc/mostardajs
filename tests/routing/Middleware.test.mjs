@@ -88,3 +88,30 @@ test("middleware failures become safe responses that upstream can replace", asyn
     );
   }
 });
+
+test("a queued next cannot undo a synchronous short circuit", async () => {
+  let calls = 0;
+  const app = Mostarda.create()
+    .use((_, next) => {
+      queueMicrotask(next);
+      return { statusCode: 403 };
+    })
+    .use(() => {
+      calls++;
+      return { statusCode: 204 };
+    });
+  assert.equal((await app.handle(request)).statusCode, 403);
+  assert.equal(calls, 0);
+});
+
+test("repeated middleware registrations each get a fresh next after async work", async () => {
+  let calls = 0;
+  const wait = async (_, next) => {
+    await Promise.resolve();
+    calls++;
+    return next();
+  };
+  const app = Mostarda.create().use(wait).use(wait);
+  assert.equal((await app.handle(request)).statusCode, 404);
+  assert.equal(calls, 2);
+});

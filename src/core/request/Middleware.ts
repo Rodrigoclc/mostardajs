@@ -16,11 +16,13 @@ export function runMiddleware(
     let open = true;
     try {
       if (!middleware) return await handle(request);
-      return await middleware(request, () => {
+      const result = middleware(request, () => {
         if (!open) return Promise.resolve(internalServerError());
         open = false;
         return dispatch(index + 1);
       });
+      // Close synchronous short circuits before queued callbacks can run.
+      return "then" in result ? await result : result;
     } catch {
       return internalServerError();
     } finally {
