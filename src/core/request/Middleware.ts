@@ -22,7 +22,16 @@ export function runMiddleware(
         return dispatch(index + 1);
       });
       // Close synchronous short circuits before queued callbacks can run.
-      return "then" in result ? await result : result;
+      const response = "then" in result ? await result : result;
+      if (
+        !Number.isInteger(response?.statusCode) ||
+        (response.body !== undefined &&
+          typeof response.body !== "string" &&
+          !(response.body instanceof Uint8Array))
+      ) {
+        return internalServerError();
+      }
+      return response;
     } catch {
       return internalServerError();
     } finally {

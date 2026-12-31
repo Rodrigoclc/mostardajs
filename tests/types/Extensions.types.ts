@@ -55,3 +55,7 @@ app.use({
 });
 // @ts-expect-error Setup must be a function.
 app.use({ setup: true });
+
+const hybrid = Object.assign(pass, { setup: () => undefined });
+// @ts-expect-error A callable object with setup is ambiguous at runtime.
+app.use(hybrid);

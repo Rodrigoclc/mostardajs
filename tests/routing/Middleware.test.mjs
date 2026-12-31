@@ -115,3 +115,17 @@ test("repeated middleware registrations each get a fresh next after async work",
   assert.equal((await app.handle(request)).statusCode, 404);
   assert.equal(calls, 2);
 });
+
+test("invalid JS middleware results fail safely for sync and async callbacks", async () => {
+  for (const invalid of [
+    undefined,
+    {},
+    { statusCode: 200, body: { raw: "private-sentinel" } },
+  ]) {
+    for (const callback of [() => invalid, async () => invalid]) {
+      const result = await Mostarda.create().use(callback).handle(request);
+      assert.equal(result?.statusCode, 500);
+      assert.doesNotMatch(JSON.stringify(result), /private-sentinel/);
+    }
+  }
+});

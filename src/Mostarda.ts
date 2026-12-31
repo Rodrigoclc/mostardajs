@@ -33,7 +33,9 @@ export class Mostarda {
     return new Mostarda(new Router(options));
   }
 
-  use(extension: Middleware | Plugin): this {
+  use<T extends Middleware | Plugin>(
+    extension: Exclude<T, Function & { setup: unknown }>,
+  ): this {
     this.#assertIdle();
     if (this.#started) throw new Error("Application has already started.");
     this.#configuring = true;
