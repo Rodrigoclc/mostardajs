@@ -34,3 +34,30 @@ router.patch("/patch", handler);
 router.delete("/delete", handler);
 router.head("/head", handler);
 router.options("/options", handler);
+
+// Consumers can still enumerate and interpolate the public keys from 0.2.0.
+const labels: Record<keyof Router, string> = {
+  handle: "handle",
+  register: "register",
+  match: "match",
+  get: "GET",
+  post: "POST",
+  put: "PUT",
+  patch: "PATCH",
+  delete: "DELETE",
+  head: "HEAD",
+  options: "OPTIONS",
+};
+
+function describe(key: keyof Router) {
+  return `${key} (${labels[key]})`;
+}
+
+// @ts-expect-error Batch registration is internal to the fluent bootstrap.
+import { registerBatch } from "../../src/index.js";
+
+class ExistingRouter extends Router {
+  private assertAvailable() {
+    return true;
+  }
+}

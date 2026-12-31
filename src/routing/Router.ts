@@ -19,9 +19,23 @@ import {
 } from "./RouteMatcher.js";
 
 type RegisteredRoute = {
+  readonly key: string;
   readonly definition: RouteDefinition;
   readonly pattern: CompiledRoutePattern;
 };
+
+function assertAvailable(
+  routeKeys: ReadonlySet<string>,
+  key: string,
+  method: HttpMethod,
+  path: string,
+): void {
+  if (routeKeys.has(key)) {
+    throw new Error(
+      `Duplicate route for ${method} ${path}. A route with the same matching pattern is already registered.`,
+    );
+  }
+}
 
 function eraseRequestHandler<TBody, TResponse>(
   handler: RequestHandler<TBody, TResponse>,
@@ -51,6 +65,9 @@ function isMoreSpecific(
 
   return candidate.specificity.length > current.specificity.length;
 }
+
+// Internal to the package. Only publish a batch after all route checks succeed.
+export let registerBatch: (router: Router, batch: Router) => void;
 
 export class Router {
   private readonly routes: RegisteredRoute[] = [];
@@ -91,13 +108,10 @@ export class Router {
     const pattern = compileRoutePattern(path);
     const routeKey = `${normalizedMethod} ${pattern.signature}`;
 
-    if (this.routeKeys.has(routeKey)) {
-      throw new Error(
-        `Duplicate route for ${normalizedMethod} ${path}. A route with the same matching pattern is already registered.`,
-      );
-    }
+    assertAvailable(this.routeKeys, routeKey, normalizedMethod, path);
 
     this.routes.push({
+      key: routeKey,
       definition: {
         method: normalizedMethod,
         path,
@@ -109,6 +123,23 @@ export class Router {
     this.routeKeys.add(routeKey);
 
     return this;
+  }
+
+  static {
+    registerBatch = (router, batch) => {
+      for (const { key, definition } of batch.routes) {
+        assertAvailable(
+          router.routeKeys,
+          key,
+          definition.method,
+          definition.path,
+        );
+      }
+      for (const route of batch.routes) {
+        router.routes.push(route);
+        router.routeKeys.add(route.key);
+      }
+    };
   }
 
   get<TBody = unknown, TResponse = unknown>(
