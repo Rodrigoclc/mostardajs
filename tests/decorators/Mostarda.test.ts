@@ -97,3 +97,53 @@ test("a DTO registration probe cannot observe a partially registered batch", asy
   );
   assert.equal((await observed)?.statusCode, 404);
 });
+
+test("middleware wraps async actions once and unwinds after serialization", async () => {
+  const trace: string[] = [];
+  @ApiController("/trace")
+  class Trace extends Controller {
+    @Get()
+    async run() {
+      trace.push("action");
+      await Promise.resolve();
+      trace.push("awaited");
+      return this.ok({ done: true });
+    }
+  }
+  const app = Mostarda.create()
+    .addController(new Trace())
+    .use(async (request, next) => {
+      trace.push("outer");
+      if (request.query.stop) return { statusCode: 403 };
+      const response = await next();
+      trace.push("outer return");
+      return response;
+    })
+    .use(async (_, next) => {
+      trace.push("inner");
+      const response = await next();
+      trace.push(
+        "inner return",
+        String(response.body),
+        String((await next()).statusCode),
+      );
+      return response;
+    });
+  assert.equal((await app.handle(get("/trace"))).statusCode, 200);
+  assert.deepEqual(trace, [
+    "outer",
+    "inner",
+    "action",
+    "awaited",
+    "inner return",
+    '{"done":true}',
+    "500",
+    "outer return",
+  ]);
+  trace.length = 0;
+  assert.equal(
+    (await app.handle({ ...get("/trace"), query: { stop: "yes" } })).statusCode,
+    403,
+  );
+  assert.deepEqual(trace, ["outer"]);
+});
